@@ -7,15 +7,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Mapster" Version="10.0.14" />
+    <PackageReference Include="MediatR" Version="14.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.17" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.22" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Common\" />
+    <Folder Include="Common\Helper\" />
     <Folder Include="Configuration\" />
-    <Folder Include="Database\" />
     <Folder Include="Features\" />
-    <Folder Include="Domain-Repository\" />
     <Folder Include="Filters\" />
     <Folder Include="Middleware\" />
     <Folder Include="Seeding\" />
