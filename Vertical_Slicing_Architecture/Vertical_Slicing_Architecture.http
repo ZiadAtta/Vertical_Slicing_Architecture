@@ -1,0 +1,6 @@
+@Vertical_Slicing_Architecture_HostAddress = http://localhost:5071
+
+GET {{Vertical_Slicing_Architecture_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
