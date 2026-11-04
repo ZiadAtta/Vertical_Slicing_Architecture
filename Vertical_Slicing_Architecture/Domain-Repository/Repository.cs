@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Vertical_Slicing_Architecture.Database;
 using Vertical_Slicing_Architecture.Models;
@@ -18,18 +18,11 @@ namespace Vertical_Slicing_Architecture.Domain_Repository
 
         #region Queries (Reads)
 
-        /// <summary>
-        /// returns the underlying DbSet as Queryable.
-        /// </summary>
         public IQueryable<Entity> Query()
         {
             return _dbSet;
         }
 
-        /// <summary>
-        /// Gets all entities (not deleted). 
-        /// Use trackChanges = false for read-only lists (Performance boost).
-        /// </summary>
         public IQueryable<Entity> GetAll(bool trackChanges = false)
         {
             var query = trackChanges ? _dbSet : _dbSet.AsNoTracking();
@@ -49,7 +42,7 @@ namespace Vertical_Slicing_Architecture.Domain_Repository
 
         public async Task<Entity?> GetByIDAsync(TKey id)
         {
-            return await _dbSet.FirstOrDefaultAsync(x => x.Id.Equals(id));
+            return await _dbSet.FirstOrDefaultAsync(x => x.Id != null && x.Id.Equals(id));
         }
 
         public async Task<bool> AnyAsync(Expression<Func<Entity, bool>> predicate)
@@ -66,19 +59,22 @@ namespace Vertical_Slicing_Architecture.Domain_Repository
                 query = query.Include(prop);
             }
 
-            return await query.FirstOrDefaultAsync(x => x.Id.Equals(id));
+            return await query.FirstOrDefaultAsync(x => x.Id != null && x.Id.Equals(id));
         }
+
         public IQueryable<Entity> GetTableNoTracking()
         {
             return _dbSet.AsNoTracking().Where(x => !x.Deleted);
         }
+
         public IQueryable<Entity> GetTable()
         {
             return _dbSet.Where(x => !x.Deleted);
         }
+
         #endregion
 
-        #region Commands (Writes - No SaveChanges Here!)
+        #region Commands (Writes)
 
         public async Task AddAsync(Entity entity)
         {
@@ -92,18 +88,12 @@ namespace Vertical_Slicing_Architecture.Domain_Repository
 
         public void Update(Entity entity)
         {
-            // If the entity was loaded from the DB in this request (Tracked), 
-            // EF Core already knows it's modified. This line is safe for both 
-            // Tracked and Detached entities.
             _dbSet.Update(entity);
         }
 
         public void Delete(Entity entity)
         {
-            // Soft Delete
             entity.Deleted = true;
-            // If the entity is tracked, EF detects the change to 'Deleted' automatically.
-            // If it's detached, we attach it and mark it modified.
             if (_context.Entry(entity).State == EntityState.Detached)
             {
                 _dbSet.Attach(entity);
@@ -133,41 +123,14 @@ namespace Vertical_Slicing_Architecture.Domain_Repository
 
         #region Transaction Commit
 
-        /// <summary>
-        /// This must be called explicitly by the Handler/UnitOfWork 
-        /// to commit changes to the database.
-        /// </summary>
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
         }
 
-
         #endregion
 
-        public Task<Entity> GetByIDAsync(Guid id)
-        {
-            throw new NotImplementedException();
-        }
-
-        public async Task UpdateInclude(Entity entity, params string[] properties)
-        {
-            var entry = _context.Entry(entity);
-
-            if (entry.State == EntityState.Detached)
-            {
-                _dbSet.Attach(entity);
-                entry = _context.Entry(entity);
-            }
-
-            foreach (var prop in properties)
-            {
-                entry.Property(prop).IsModified = true;
-            }
-
-        }
-
-        void IRepository<Entity, TKey>.UpdateInclude(Entity entity, params string[] properties)
+        public void UpdateInclude(Entity entity, params string[] properties)
         {
             var entry = _context.Entry(entity);
 
@@ -182,7 +145,5 @@ namespace Vertical_Slicing_Architecture.Domain_Repository
                 entry.Property(prop).IsModified = true;
             }
         }
-
-
     }
 }

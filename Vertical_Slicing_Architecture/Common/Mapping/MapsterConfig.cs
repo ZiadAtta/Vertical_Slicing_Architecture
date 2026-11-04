@@ -1,4 +1,5 @@
-﻿using Mapster;
+using Mapster;
+using Vertical_Slicing_Architecture.Models;
 
 namespace Vertical_Slicing_Architecture.Common.Mapping
 {
@@ -6,7 +7,7 @@ namespace Vertical_Slicing_Architecture.Common.Mapping
     {
         public static TypeAdapterConfig Configure()
         {
-            var config = new TypeAdapterConfig();
+            var config = TypeAdapterConfig.GlobalSettings;
 
             return config;
         }

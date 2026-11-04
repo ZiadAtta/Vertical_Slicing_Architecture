@@ -1,3 +1,10 @@
+using Autofac;
+using Autofac.Extensions.DependencyInjection;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Vertical_Slicing_Architecture.Common.Mapping;
+using Vertical_Slicing_Architecture.Configuration;
+using Vertical_Slicing_Architecture.Database;
 
 namespace Vertical_Slicing_Architecture
 {
@@ -7,25 +14,52 @@ namespace Vertical_Slicing_Architecture
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            // Use Autofac as the DI Container
+            builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
+            builder.Host.ConfigureContainer<ContainerBuilder>(containerBuilder =>
+            {
+                containerBuilder.RegisterModule(new ApplicationModule());
+            });
 
+            // Add Controllers
             builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+            // Configure EF Core DbContext with SQL Server
+            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+            builder.Services.AddDbContext<Context>(options =>
+            {
+                options.UseSqlServer(connectionString, sqlOptions =>
+                {
+                    sqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(5),
+                        errorNumbersToAdd: null);
+                });
+            });
+
+            // Register MediatR
+            builder.Services.AddMediatR(cfg =>
+            {
+                cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+            });
+
+            // Configure Mapster
+            MapsterConfig.Configure();
+
+            // OpenAPI documentation
+            builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // Configure the HTTP request pipeline
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
             }
 
             app.UseHttpsRedirection();
-
             app.UseAuthorization();
-
-
             app.MapControllers();
 
             app.Run();
