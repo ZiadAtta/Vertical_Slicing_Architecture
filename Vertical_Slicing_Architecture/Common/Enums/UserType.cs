@@ -2,8 +2,7 @@
 {
     public enum UserType : byte
     {
-        Admin = 1,
-        Owner,
-        Player,
+        Student = 1,
+        Admin = 2,
     }
 }

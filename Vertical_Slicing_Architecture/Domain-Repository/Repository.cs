@@ -5,145 +5,226 @@ using Vertical_Slicing_Architecture.Models;
 
 namespace Vertical_Slicing_Architecture.Domain_Repository
 {
-    public class Repository<Entity, TKey> : IRepository<Entity, TKey> where Entity : BaseEntity<TKey>
+    public class Repository<TEntity, TKey>
+        : IRepository<TEntity, TKey>
+        where TEntity : BaseEntity<TKey>
+        where TKey : notnull
     {
         protected readonly Context _context;
-        protected readonly DbSet<Entity> _dbSet;
+
+        protected readonly DbSet<TEntity> _dbSet;
 
         public Repository(Context context)
         {
             _context = context;
-            _dbSet = _context.Set<Entity>();
+            _dbSet = _context.Set<TEntity>();
         }
+
 
         #region Queries (Reads)
 
-        public IQueryable<Entity> Query()
+        public IQueryable<TEntity> Query()
         {
             return _dbSet;
         }
 
-        public IQueryable<Entity> GetAll(bool trackChanges = false)
+        public IQueryable<TEntity> GetAll(
+            bool trackChanges = false)
         {
-            var query = trackChanges ? _dbSet : _dbSet.AsNoTracking();
-            return query.Where(x => !x.Deleted);
+            return trackChanges
+                ? _dbSet
+                : _dbSet.AsNoTracking();
         }
 
-        public IQueryable<Entity> Get(Expression<Func<Entity, bool>> predicate, bool trackChanges = false)
+        public IQueryable<TEntity> Get(
+            Expression<Func<TEntity, bool>> predicate,
+            bool trackChanges = false)
         {
-            var query = trackChanges ? _dbSet : _dbSet.AsNoTracking();
-            return query.Where(x => !x.Deleted).Where(predicate);
+            return GetAll(trackChanges)
+                .Where(predicate);
         }
 
-        public IQueryable<Entity> GetAllWithDeleted()
+        public IQueryable<TEntity> GetAllWithDeleted()
         {
-            return _dbSet.AsNoTracking();
+            return _dbSet
+                .IgnoreQueryFilters()
+                .AsNoTracking();
         }
 
-        public async Task<Entity?> GetByIDAsync(TKey id)
+        public IQueryable<TEntity> GetTableNoTracking()
         {
-            return await _dbSet.FirstOrDefaultAsync(x => x.Id != null && x.Id.Equals(id));
+            return GetAll(false);
         }
 
-        public async Task<bool> AnyAsync(Expression<Func<Entity, bool>> predicate)
+        public IQueryable<TEntity> GetTable()
         {
-            return await _dbSet.Where(x => !x.Deleted).AnyAsync(predicate);
+            return GetAll(true);
         }
 
-        public async Task<Entity?> GetWithIncludeAsync(TKey id, params string[] include)
+        public async Task<TEntity?> GetByIDAsync(
+            TKey id,
+            CancellationToken cancellationToken = default)
         {
-            IQueryable<Entity> query = _dbSet;
+            return await _dbSet.FirstOrDefaultAsync(
+                x => x.Id.Equals(id),
+                cancellationToken);
+        }
 
-            foreach (var prop in include)
+        public async Task<bool> AnyAsync(
+            Expression<Func<TEntity, bool>> predicate,
+            CancellationToken cancellationToken = default)
+        {
+            return await _dbSet.AnyAsync(
+                predicate,
+                cancellationToken);
+        }
+
+        public Task<TEntity?> GetWithIncludeAsync(
+            TKey id,
+            params string[] include)
+        {
+            return GetWithIncludeAsync(
+                id,
+                CancellationToken.None,
+                include);
+        }
+
+        public async Task<TEntity?> GetWithIncludeAsync(
+            TKey id,
+            CancellationToken cancellationToken,
+            params string[] include)
+        {
+            IQueryable<TEntity> query = _dbSet;
+
+            foreach (var property in include)
             {
-                query = query.Include(prop);
+                query = query.Include(property);
             }
 
-            return await query.FirstOrDefaultAsync(x => x.Id != null && x.Id.Equals(id));
-        }
-
-        public IQueryable<Entity> GetTableNoTracking()
-        {
-            return _dbSet.AsNoTracking().Where(x => !x.Deleted);
-        }
-
-        public IQueryable<Entity> GetTable()
-        {
-            return _dbSet.Where(x => !x.Deleted);
+            return await query.FirstOrDefaultAsync(
+                x => x.Id.Equals(id),
+                cancellationToken);
         }
 
         #endregion
 
+
         #region Commands (Writes)
 
-        public async Task AddAsync(Entity entity)
+        public async Task AddAsync(
+            TEntity entity,
+            CancellationToken cancellationToken = default)
         {
-            await _dbSet.AddAsync(entity);
+            await _dbSet.AddAsync(
+                entity,
+                cancellationToken);
         }
 
-        public async Task AddRangeAsync(IEnumerable<Entity> entities)
+        public async Task AddRangeAsync(
+            IEnumerable<TEntity> entities,
+            CancellationToken cancellationToken = default)
         {
-            await _dbSet.AddRangeAsync(entities);
+            await _dbSet.AddRangeAsync(
+                entities,
+                cancellationToken);
         }
 
-        public void Update(Entity entity)
+        public void Update(TEntity entity)
         {
+            entity.UpdatedDate = DateTime.UtcNow;
+
             _dbSet.Update(entity);
         }
 
-        public void Delete(Entity entity)
+        public void UpdateInclude(
+            TEntity entity,
+            params string[] properties)
         {
-            entity.Deleted = true;
-            if (_context.Entry(entity).State == EntityState.Detached)
+            var entry = _context.Entry(entity);
+
+            if (entry.State == EntityState.Detached)
             {
-                _dbSet.Attach(entity);
-                _context.Entry(entity).State = EntityState.Modified;
+                entry.State = EntityState.Unchanged;
             }
+
+            foreach (var property in properties)
+            {
+                entry.Property(property).IsModified = true;
+            }
+
+            entity.UpdatedDate = DateTime.UtcNow;
+
+            entry.Property(x => x.UpdatedDate)
+                .IsModified = true;
         }
 
-        public void DeleteRange(IEnumerable<Entity> entities)
+        #endregion
+
+
+        #region Soft Delete
+
+        public void Delete(TEntity entity)
+        {
+            var entry = _context.Entry(entity);
+
+            if (entry.State == EntityState.Detached)
+            {
+                entry.State = EntityState.Unchanged;
+            }
+
+            var now = DateTime.UtcNow;
+
+            entity.Deleted = true;
+            entity.DeletedDate = now;
+            entity.UpdatedDate = now;
+
+            entry.Property(x => x.Deleted)
+                .IsModified = true;
+
+            entry.Property(x => x.DeletedDate)
+                .IsModified = true;
+
+            entry.Property(x => x.UpdatedDate)
+                .IsModified = true;
+        }
+
+        public void DeleteRange(
+            IEnumerable<TEntity> entities)
         {
             foreach (var entity in entities)
             {
-                entity.Deleted = true;
+                Delete(entity);
             }
         }
 
-        public void HardDelete(Entity entity)
+        #endregion
+
+
+        #region Hard Delete
+
+        public void HardDelete(TEntity entity)
         {
             _dbSet.Remove(entity);
         }
 
-        public void HardDeleteRange(IEnumerable<Entity> entities)
+        public void HardDeleteRange(
+            IEnumerable<TEntity> entities)
         {
             _dbSet.RemoveRange(entities);
         }
 
         #endregion
 
-        #region Transaction Commit
 
-        public async Task SaveChangesAsync()
+        #region Save Changes
+
+        public async Task SaveChangesAsync(
+            CancellationToken cancellationToken = default)
         {
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(
+                cancellationToken);
         }
 
         #endregion
-
-        public void UpdateInclude(Entity entity, params string[] properties)
-        {
-            var entry = _context.Entry(entity);
-
-            if (entry.State == EntityState.Detached)
-            {
-                _dbSet.Attach(entity);
-                entry = _context.Entry(entity);
-            }
-
-            foreach (var prop in properties)
-            {
-                entry.Property(prop).IsModified = true;
-            }
-        }
     }
 }

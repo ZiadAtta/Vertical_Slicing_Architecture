@@ -1,38 +1,61 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Vertical_Slicing_Architecture.Common.Enums;
+using System.Text.Json;
+using Vertical_Slicing_Architecture.Common.Vertical_Slicing_Architecture.Common;
 
 namespace Vertical_Slicing_Architecture.Common.BaseEndpoints
 {
     [ApiController]
     [Route("Vertical_Slicing_Architecture/[controller]/[action]")]
-    public class BaseEndpoint<TRequest, TResponse> : ControllerBase
+    public abstract class BaseEndpoint<TRequest, TResponse>
+        : ControllerBase
+        where TResponse : class
     {
         protected readonly IMediator _mediator;
-        protected readonly IValidator<TRequest> _validator;
-        private readonly BaseEndpointParameters<TRequest> _parameters;
-        protected UserInfo _userInfo => _parameters._userInfo.UserInfo;
 
-        public BaseEndpoint(BaseEndpointParameters<TRequest> parameters)
+        protected readonly IValidator<TRequest> _validator;
+
+        private readonly UserInfoProvider _userInfoProvider;
+
+        protected UserInfo _userInfo =>
+            _userInfoProvider.UserInfo;
+
+        protected BaseEndpoint(
+            BaseEndpointParameters<TRequest> parameters)
         {
-            _parameters = parameters;
             _mediator = parameters.Mediator;
+
             _validator = parameters.Validator;
+
+            _userInfoProvider = parameters.UserInfoProvider;
         }
 
-        protected Result<TResponse> ValidateRequest(TRequest request)
+        protected async Task<ResultEndpoint<TResponse>> ValidateRequestAsync(
+            TRequest request,
+            CancellationToken cancellationToken = default)
         {
-            var validationResult = _validator.Validate(request);
+            var validationResult = await _validator.ValidateAsync(
+                request,
+                cancellationToken);
 
-            if (!validationResult.IsValid)
+            if (validationResult.IsValid)
             {
-                var validationError = string.Join(", ", validationResult.Errors.Select(x => x.ErrorMessage));
-
-                return Result<TResponse>.Failure(ErrorCode.InValideData, validationError);
+                return ResultEndpoint<TResponse>.Success(null);
             }
 
-            return Result<TResponse>.Success(default!);
+            var errors = validationResult.Errors
+                .GroupBy(x => JsonNamingPolicy.CamelCase
+                    .ConvertName(x.PropertyName))
+                .ToDictionary(
+                    group => group.Key,
+                    group => group
+                        .Select(x => x.ErrorMessage)
+                        .Distinct()
+                        .ToArray());
+
+            return ResultEndpoint<TResponse>
+                .ValidationFailure(errors);
         }
     }
 }

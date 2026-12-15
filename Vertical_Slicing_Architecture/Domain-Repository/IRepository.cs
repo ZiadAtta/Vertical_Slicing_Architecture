@@ -3,44 +3,79 @@ using Vertical_Slicing_Architecture.Models;
 
 namespace Vertical_Slicing_Architecture.Domain_Repository
 {
-    public interface IRepository<Entity, TKey> where Entity : BaseEntity<TKey>
+    public interface IRepository<TEntity, TKey>
+        where TEntity : BaseEntity<TKey>
+        where TKey : notnull
     {
-        IQueryable<Entity> Query();
+        // Queries
 
-        IQueryable<Entity> GetAll(bool trackChanges = false);
+        IQueryable<TEntity> Query();
 
-        IQueryable<Entity> GetAllWithDeleted();
-        IQueryable<Entity> GetTableNoTracking();
-        IQueryable<Entity> GetTable();
-        IQueryable<Entity> Get(Expression<Func<Entity, bool>> predicate, bool trackChanges = false);
+        IQueryable<TEntity> GetAll(
+            bool trackChanges = false);
 
-        Task<bool> AnyAsync(Expression<Func<Entity, bool>> predicate);
+        IQueryable<TEntity> GetAllWithDeleted();
 
-        Task<Entity?> GetByIDAsync(TKey id);
+        IQueryable<TEntity> GetTableNoTracking();
 
-        Task<Entity?> GetWithIncludeAsync(TKey id, params string[] include);
+        IQueryable<TEntity> GetTable();
 
+        IQueryable<TEntity> Get(
+            Expression<Func<TEntity, bool>> predicate,
+            bool trackChanges = false);
 
-        Task AddAsync(Entity entity);
+        Task<bool> AnyAsync(
+            Expression<Func<TEntity, bool>> predicate,
+            CancellationToken cancellationToken = default);
 
-        Task AddRangeAsync(IEnumerable<Entity> entities);
+        Task<TEntity?> GetByIDAsync(
+            TKey id,
+            CancellationToken cancellationToken = default);
 
+        Task<TEntity?> GetWithIncludeAsync(
+            TKey id,
+            params string[] include);
 
-        void Update(Entity entity);
-
-        void Delete(Entity entity); // Soft Delete
-
-        void DeleteRange(IEnumerable<Entity> entities); // Soft Delete Range
-
-        void HardDelete(Entity entity); // Physical Delete
-
-        void HardDeleteRange(IEnumerable<Entity> entities); // Physical Delete Range
-
-
-        Task SaveChangesAsync();
-
-        void UpdateInclude(Entity entity, params string[] properties);
+        Task<TEntity?> GetWithIncludeAsync(
+            TKey id,
+            CancellationToken cancellationToken,
+            params string[] include);
 
 
+        // Commands
+
+        Task AddAsync(
+            TEntity entity,
+            CancellationToken cancellationToken = default);
+
+        Task AddRangeAsync(
+            IEnumerable<TEntity> entities,
+            CancellationToken cancellationToken = default);
+
+        void Update(TEntity entity);
+
+        void UpdateInclude(
+            TEntity entity,
+            params string[] properties);
+
+
+        // Soft Delete
+
+        void Delete(TEntity entity);
+
+        void DeleteRange(IEnumerable<TEntity> entities);
+
+
+        // Hard Delete
+
+        void HardDelete(TEntity entity);
+
+        void HardDeleteRange(IEnumerable<TEntity> entities);
+
+
+        // Save Changes
+
+        Task SaveChangesAsync(
+            CancellationToken cancellationToken = default);
     }
 }

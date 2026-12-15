@@ -1,12 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Vertical_Slicing_Architecture.Models
+public abstract class BaseEntity<TKey>
+    where TKey : notnull
 {
-    public class BaseEntity<TKey>
-    {
-        [Key]
-        public TKey Id { get; set; } = default!;
-        public bool Deleted { get; set; }
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
-    }
+    [Key]
+    public TKey Id { get; set; } = default!;
+
+    public bool Deleted { get; set; } = false;
+
+    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+
+    public DateTime? UpdatedDate { get; set; }
+
+    public DateTime? DeletedDate { get; set; }
 }

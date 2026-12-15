@@ -2,21 +2,55 @@ using Vertical_Slicing_Architecture.Common.Enums;
 
 namespace Vertical_Slicing_Architecture.Common
 {
-    public record Result<T>(T? Data, bool IsSuccess, string Message, ErrorCode ErrorCode)
+    public sealed record Result<T>
     {
-        public static Result<T> Success(T data, string message = "Operation completed successfully.")
+        public T? Data { get; }
+
+        public bool IsSuccess { get; }
+
+        public string Message { get; }
+
+        public ErrorCode ErrorCode { get; }
+
+        private Result(
+            T? data,
+            bool isSuccess,
+            string message,
+            ErrorCode errorCode)
         {
-            return new Result<T>(data, true, message, ErrorCode.None);
+            Data = data;
+            IsSuccess = isSuccess;
+            Message = message;
+            ErrorCode = errorCode;
         }
 
-        public static Result<T> Failure(ErrorCode errorCode, string message = "An error occurred.")
+        public static Result<T> Success(
+            T data,
+            string message = "Operation completed successfully.")
         {
-            return new Result<T>(default, false, message, errorCode);
+            return new Result<T>(
+                data,
+                true,
+                message,
+                ErrorCode.None);
         }
 
-        public static Result<T> Failure(T? data, ErrorCode errorCode, string message = "An error occurred.")
+        public static Result<T> Failure(
+            ErrorCode errorCode,
+            string message = "An error occurred.")
         {
-            return new Result<T>(data, false, message, errorCode);
+            if (errorCode == ErrorCode.None)
+            {
+                throw new ArgumentException(
+                    "A failed result must have an error code.",
+                    nameof(errorCode));
+            }
+
+            return new Result<T>(
+                default,
+                false,
+                message,
+                errorCode);
         }
     }
 }

@@ -12,8 +12,8 @@ using Vertical_Slicing_Architecture.Database;
 namespace Vertical_Slicing_Architecture.Migrations;
 
 [DbContext(typeof(Context))]
-[Migration("20261122231205_init")]
-partial class _20261122231205_init
+[Migration("20261214131500_ImproveRepositoryAndUserConfiguration")]
+partial class _20261214131500_ImproveRepositoryAndUserConfiguration
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -34,7 +34,7 @@ partial class _20261122231205_init
                 b.Property<DateTime>("CreatedDate")
                     .HasColumnType("datetime2");
 
-                b.Property<DateOnly>("DateOfBirth")
+                b.Property<DateOnly?>("DateOfBirth")
                     .HasColumnType("date");
 
                 b.Property<bool>("Deleted")
@@ -42,31 +42,49 @@ partial class _20261122231205_init
                     .HasColumnType("bit")
                     .HasDefaultValue(false);
 
-                b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)");
+                b.Property<DateTime?>("DeletedDate")
+                    .HasColumnType("datetime2");
 
-                b.Property<string>("FirstName")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
 
                 b.Property<string>("FullName")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsEmailVerified")
+                    .HasColumnType("bit");
+
+                b.Property<string>("NormalizedEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PhoneNumber")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("SecondName")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                b.Property<DateTime?>("UpdatedDate")
+                    .HasColumnType("datetime2");
 
                 b.Property<byte>("UserType")
                     .HasColumnType("tinyint");
 
                 b.HasKey("Id");
+
+                b.HasIndex("NormalizedEmail")
+                    .IsUnique()
+                    .HasFilter("[Deleted] = 0");
 
                 b.ToTable("Users");
             });

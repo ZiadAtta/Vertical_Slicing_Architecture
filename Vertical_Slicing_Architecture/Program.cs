@@ -1,10 +1,10 @@
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Vertical_Slicing_Architecture.Common.Mapping;
 using Vertical_Slicing_Architecture.Configuration;
 using Vertical_Slicing_Architecture.Database;
+using Vertical_Slicing_Architecture.Filters;
 
 namespace Vertical_Slicing_Architecture
 {
@@ -22,7 +22,10 @@ namespace Vertical_Slicing_Architecture
             });
 
             // Add Controllers
-            builder.Services.AddControllers();
+            builder.Services.AddControllers(options =>
+            {
+                options.Filters.Add<ResultFilter>();
+            });
 
             // Configure EF Core DbContext with SQL Server
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -49,6 +52,8 @@ namespace Vertical_Slicing_Architecture
             // OpenAPI documentation
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddOpenApi();
+
+            builder.Services.AddHttpContextAccessor();
 
             var app = builder.Build();
 

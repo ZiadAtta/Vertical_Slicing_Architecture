@@ -8,37 +8,56 @@ namespace Vertical_Slicing_Architecture.Configuration
 {
     public class ApplicationModule : Module
     {
-        protected override void Load(ContainerBuilder builder)
+        protected override void Load(
+            ContainerBuilder builder)
         {
-            // Register all types implementing interfaces in this assembly (Handlers, Validators, Services)
-            builder.RegisterAssemblyTypes(typeof(ApplicationModule).Assembly)
+            // Assembly Registration
+
+            builder.RegisterAssemblyTypes(
+                    typeof(ApplicationModule).Assembly)
                 .AsImplementedInterfaces()
                 .InstancePerLifetimeScope();
 
-            // Register Open Generic Repository
+
+            // Generic Repository
+
             builder.RegisterGeneric(typeof(Repository<,>))
                 .As(typeof(IRepository<,>))
                 .InstancePerLifetimeScope();
 
-            // Register Base Endpoint and Handler Parameters
-            builder.RegisterGeneric(typeof(BaseEndpointParameters<>))
+
+            // Base Endpoint Parameters
+
+            builder.RegisterGeneric(
+                    typeof(BaseEndpointParameters<>))
                 .AsSelf()
                 .InstancePerLifetimeScope();
 
-            builder.RegisterGeneric(typeof(BaseRequestHandlerParameter<,>))
+
+            // Base Handler Parameters
+
+            builder.RegisterGeneric(
+                    typeof(BaseRequestHandlerParameter<,>))
                 .AsSelf()
                 .InstancePerLifetimeScope();
 
-            builder.RegisterType<BaseEndpointNoRequestParameters>()
+
+            // Endpoints Without Request
+
+            builder.RegisterType<
+                    BaseEndpointNoRequestParameters>()
                 .AsSelf()
                 .InstancePerLifetimeScope();
 
-            // Register UserInfoProvider & UserInfo
+
+            // User Info Provider
+
             builder.RegisterType<UserInfoProvider>()
                 .AsSelf()
                 .InstancePerLifetimeScope();
 
-            builder.Register(c => c.Resolve<UserInfoProvider>().UserInfo)
+            builder.Register(
+                    c => c.Resolve<UserInfoProvider>().UserInfo)
                 .AsSelf()
                 .InstancePerLifetimeScope();
         }

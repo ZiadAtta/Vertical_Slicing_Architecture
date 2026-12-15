@@ -27,8 +27,7 @@
 
 	<ItemGroup>
 		<Folder Include="Common\Helper\" />
-		<Folder Include="Features\UserManagment\" />
-		<Folder Include="Filters\" />
+		<Folder Include="Features\ِAuthenticationManagment\SignUpWithGoogle\" />
 		<Folder Include="Middleware\" />
 		<Folder Include="Seeding\" />
 	</ItemGroup>

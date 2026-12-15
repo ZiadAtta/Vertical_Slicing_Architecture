@@ -16,7 +16,7 @@ partial class ContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261122231205_init";
+    public override string LastMigrationId => "20261214131500_ImproveRepositoryAndUserConfiguration";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,7 +36,7 @@ partial class ContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedDate")
                     .HasColumnType("datetime2");
 
-                b.Property<DateOnly>("DateOfBirth")
+                b.Property<DateOnly?>("DateOfBirth")
                     .HasColumnType("date");
 
                 b.Property<bool>("Deleted")
@@ -44,31 +44,49 @@ partial class ContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bit")
                     .HasDefaultValue(false);
 
-                b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)");
+                b.Property<DateTime?>("DeletedDate")
+                    .HasColumnType("datetime2");
 
-                b.Property<string>("FirstName")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
 
                 b.Property<string>("FullName")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsEmailVerified")
+                    .HasColumnType("bit");
+
+                b.Property<string>("NormalizedEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PhoneNumber")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("SecondName")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                b.Property<DateTime?>("UpdatedDate")
+                    .HasColumnType("datetime2");
 
                 b.Property<byte>("UserType")
                     .HasColumnType("tinyint");
 
                 b.HasKey("Id");
+
+                b.HasIndex("NormalizedEmail")
+                    .IsUnique()
+                    .HasFilter("[Deleted] = 0");
 
                 b.ToTable("Users");
             });
